@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VaultX">
+<title>VaultX</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+:root{
+  --bg:#0A0A0F;--surface:#13131A;--card:#1C1C27;--card2:#22222F;
+  --accent:#7B61FF;--accent2:#00E5A0;--red:#FF6B6B;--gold:#FFB830;
+  --text:#F0F0F8;--muted:#8888A0;--border:rgba(255,255,255,0.07);
+  --green:#00E5A0;--safe-top:env(safe-area-inset-top);--safe-bot:env(safe-area-inset-bottom);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;color:var(--text);font-size:14px;overscroll-behavior:none}
+
+/* ── SCREENS ── */
+.screen{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg);padding-top:var(--safe-top)}
+.screen.active{display:flex}
+
+/* ── LOGIN ── */
+#loginScreen{align-items:center;justify-content:center;background:linear-gradient(160deg,#0A0A0F 0%,#12102A 100%)}
+.logo-wrap{display:flex;flex-direction:column;align-items:center;margin-bottom:48px}
+.logo-circle{width:80px;height:80px;border-radius:24px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:16px;box-shadow:0 12px 40px rgba(123,97,255,0.45)}
+.logo-wrap h1{font-size:28px;font-weight:700;letter-spacing:-0.5px}
+.logo-wrap p{color:var(--muted);font-size:13px;margin-top:4px}
+.pin-dots{display:flex;gap:16px;margin-bottom:36px}
+.pin-dot{width:15px;height:15px;border-radius:50%;border:2px solid var(--muted);transition:all 0.2s}
+.pin-dot.filled{background:var(--accent);border-color:var(--accent);box-shadow:0 0 12px rgba(123,97,255,0.7)}
+.pin-dot.error{background:var(--red);border-color:var(--red)}
+.numpad{display:grid;grid-template-columns:repeat(3,80px);gap:14px}
+.num-btn{width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,0.07);border:0.5px solid rgba(255,255,255,0.12);color:var(--text);font-size:24px;font-weight:400;cursor:pointer;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;transition:opacity 0.1s}
+.num-btn:active{opacity:0.5}
+.num-btn.del{font-size:18px;color:var(--muted)}
+.num-btn.empty{visibility:hidden}
+.login-hint{font-size:12px;color:var(--muted);margin-top:24px;opacity:0.7}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+
+/* ── MAIN APP ── */
+#mainScreen{overflow:hidden}
+.app-body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(80px + var(--safe-bot))}
+
+/* Header */
+.header{padding:16px 20px 10px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.header-left span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px}
+.header-left h2{font-size:26px;font-weight:700;letter-spacing:-1px;line-height:1.1}
+.avatar-btn{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;flex-shrink:0}
+
+/* Total card */
+.total-card{margin:0 16px 12px;background:linear-gradient(135deg,#18163A 0%,#1A1830 100%);border-radius:20px;padding:18px 20px;border:0.5px solid rgba(123,97,255,0.25)}
+.total-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:4px}
+.total-amt{font-size:30px;font-weight:700;letter-spacing:-1px;margin-bottom:14px}
+.perf-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.perf-chip{background:rgba(255,255,255,0.05);border-radius:10px;padding:8px 10px}
+.chip-lbl{font-size:10px;color:var(--muted);margin-bottom:3px}
+.chip-val{font-size:13px;font-weight:600}
+.pos{color:var(--green)}
+.neg{color:var(--red)}
+
+/* Alert */
+.alert-bar{margin:0 16px 10px;background:rgba(255,184,48,0.1);border:0.5px solid rgba(255,184,48,0.3);border-radius:12px;padding:10px 14px;display:flex;align-items:flex-start;gap:10px;font-size:12px;color:var(--gold);line-height:1.4}
+.alert-bar.hidden{display:none}
+
+/* Tabs */
+.tabs{display:flex;margin:0 16px 0;background:var(--card);border-radius:12px;padding:3px;gap:2px;flex-shrink:0}
+.tab{flex:1;padding:9px 4px;border-radius:9px;text-align:center;font-size:12px;font-weight:500;cursor:pointer;color:var(--muted);border:none;background:transparent;transition:all 0.2s;user-select:none}
+.tab.active{background:var(--card2);color:var(--text)}
+
+/* Tab content */
+.tab-pane{display:none;padding:14px 16px 0}
+.tab-pane.active{display:block}
+.sec-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 8px}
+
+/* Asset card */
+.asset-card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:8px;border:0.5px solid var(--border);display:flex;align-items:center;gap:12px}
+.asset-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ic-crypto{background:rgba(247,147,26,0.15)}
+.ic-fund_tr,.ic-fund_us{background:rgba(0,229,160,0.12)}
+.ic-stock_tr,.ic-stock_us{background:rgba(123,97,255,0.15)}
+.ic-cash_try,.ic-cash_usd{background:rgba(255,255,255,0.07)}
+.ic-gold{background:rgba(255,184,48,0.15)}
+.ic-custom{background:rgba(255,107,107,0.12)}
+.asset-info{flex:1;min-width:0}
+.asset-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asset-sub{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asset-right{text-align:right;flex-shrink:0}
+.asset-val{font-size:14px;font-weight:600}
+.asset-pct{font-size:11px;color:var(--muted);margin-top:2px}
+.no-data{text-align:center;padding:48px 20px;color:var(--muted);font-size:13px;line-height:1.6}
+
+/* Pie */
+.pie-wrap{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.pie-legend{flex:1;display:flex;flex-direction:column;gap:9px}
+.leg-item{display:flex;align-items:center;gap:8px;font-size:12px}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.leg-name{flex:1;color:var(--muted)}
+.leg-pct{font-weight:600}
+
+/* Heatmap */
+.heat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.heat-cell{border-radius:12px;padding:12px}
+.heat-pos{background:rgba(0,229,160,0.1)}
+.heat-neg{background:rgba(255,107,107,0.08)}
+.heat-name{font-size:11px;color:var(--muted);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heat-val{font-size:18px;font-weight:700}
+.heat-amt{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* Advice */
+.adv-card{background:linear-gradient(135deg,rgba(0,229,160,0.07),rgba(123,97,255,0.07));border:0.5px solid rgba(0,229,160,0.2);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.adv-card h4{font-size:13px;font-weight:600;color:var(--accent2);margin-bottom:6px}
+.adv-card p{font-size:12px;color:var(--muted);line-height:1.55}
+
+/* Bottom nav */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(13,13,20,0.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:0.5px solid var(--border);display:flex;align-items:flex-start;padding:10px 0 calc(10px + var(--safe-bot));z-index:50}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px;border:none;background:transparent;color:var(--muted);font-size:10px;user-select:none;transition:color 0.2s}
+.nav-btn.active{color:var(--accent)}
+.nav-ico{font-size:22px;line-height:1}
+.nav-fab-wrap{flex:1;display:flex;justify-content:center;align-items:flex-start;padding-top:0}
+.fab{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#9B84FF);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;margin-top:-22px;box-shadow:0 4px 24px rgba(123,97,255,0.55);user-select:none}
+.fab:active{transform:scale(0.93)}
+
+/* ── MODAL ── */
+#modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:100;display:none;align-items:flex-end}
+#modalOverlay.open{display:flex}
+.modal-sheet{background:var(--surface);border-radius:24px 24px 0 0;padding:16px 20px calc(24px + var(--safe-bot));width:100%;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal-handle{width:40px;height:4px;background:rgba(255,255,255,0.15);border-radius:2px;margin:0 auto 18px}
+.modal-sheet h3{font-size:18px;font-weight:700;margin-bottom:18px}
+.form-group{margin-bottom:14px}
+.form-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px;display:block}
+.form-input,.form-select{width:100%;background:var(--card);border:0.5px solid rgba(255,255,255,0.1);border-radius:12px;padding:13px 14px;color:var(--text);font-size:15px;outline:none;-webkit-appearance:none;appearance:none}
+.form-input:focus,.form-select:focus{border-color:var(--accent)}
+.type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.type-btn{padding:10px 4px;border-radius:10px;background:var(--card);border:1.5px solid transparent;color:var(--text);font-size:11px;font-weight:500;cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;transition:all 0.15s;line-height:1.3}
+.type-btn.sel{border-color:var(--accent);background:rgba(123,97,255,0.12)}
+.type-btn span{font-size:20px}
+.save-btn{width:100%;padding:16px;border-radius:14px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;border:none;cursor:pointer;margin-top:6px}
+.save-btn:active{opacity:0.85;transform:scale(0.98)}
+
+/* Settings modal */
+.settings-item{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:0.5px solid var(--border);font-size:14px}
+.settings-item:last-child{border-bottom:none}
+.settings-item button{background:rgba(255,107,107,0.15);color:var(--red);border:0.5px solid rgba(255,107,107,0.3);border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer}
+.settings-item button.safe{background:rgba(123,97,255,0.15);color:var(--accent);border-color:rgba(123,97,255,0.3)}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div class="screen active" id="loginScreen">
+  <div class="logo-wrap">
+    <div class="logo-circle">💎</div>
+    <h1>VaultX</h1>
+    <p>Portföyünüzü güvenle yönetin</p>
+  </div>
+  <div class="pin-dots" id="pinDots">
+    <div class="pin-dot" id="pd0"></div>
+    <div class="pin-dot" id="pd1"></div>
+    <div class="pin-dot" id="pd2"></div>
+    <div class="pin-dot" id="pd3"></div>
+  </div>
+  <div class="numpad">
+    <button class="num-btn" onclick="pin('1')">1</button>
+    <button class="num-btn" onclick="pin('2')">2</button>
+    <button class="num-btn" onclick="pin('3')">3</button>
+    <button class="num-btn" onclick="pin('4')">4</button>
+    <button class="num-btn" onclick="pin('5')">5</button>
+    <button class="num-btn" onclick="pin('6')">6</button>
+    <button class="num-btn" onclick="pin('7')">7</button>
+    <button class="num-btn" onclick="pin('8')">8</button>
+    <button class="num-btn" onclick="pin('9')">9</button>
+    <button class="num-btn empty"></button>
+    <button class="num-btn" onclick="pin('0')">0</button>
+    <button class="num-btn del" onclick="pinDel()">⌫</button>
+  </div>
+  <p class="login-hint">Demo PIN: 1 2 3 4</p>
+</div>
+
+<!-- ══ MAIN ══ -->
+<div class="screen" id="mainScreen">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <span>Toplam Portföy</span>
+      <h2 id="hdrTotal">₺0</h2>
+    </div>
+    <button class="avatar-btn" onclick="openSettings()">E</button>
+  </div>
+
+  <div class="app-body" id="appBody">
+    <!-- Total card -->
+    <div class="total-card">
+      <div class="total-lbl">Net Değer</div>
+      <div class="total-amt" id="totalAmt">₺0</div>
+      <div class="perf-row">
+        <div class="perf-chip">
+          <div class="chip-lbl">Haftalık</div>
+          <div class="chip-val pos" id="wPct">—</div>
+        </div>
+        <div class="perf-chip">
+          <div class="chip-lbl">Aylık</div>
+          <div class="chip-val pos" id="mPct">—</div>
+        </div>
+        <div class="perf-chip">
+          <div class="chip-lbl">K/Z</div>
+          <div class="chip-val pos" id="pnlPct">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert bar -->
+    <div class="alert-bar hidden" id="alertBar">
+      <span style="font-size:16px;flex-shrink:0">🚨</span>
+      <span id="alertText"></span>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="goTab('portfolio',this)">Portföy</button>
+      <button class="tab" onclick="goTab('analysis',this)">Analiz</button>
+      <button class="tab" onclick="goTab('advice',this)">Tavsiye</button>
+    </div>
+
+    <!-- PORTFOLIO -->
+    <div class="tab-pane active" id="tab-portfolio">
+      <div id="assetList"><div class="no-data">Henüz varlık eklenmedi.<br>Aşağıdaki <strong>+</strong> butonuna basın.</div></div>
+    </div>
+
+    <!-- ANALYSIS -->
+    <div class="tab-pane" id="tab-analysis">
+      <div class="sec-title">Dağılım</div>
+      <div class="pie-wrap">
+        <svg width="130" height="130" viewBox="0 0 130 130" id="pieSvg" style="flex-shrink:0"></svg>
+        <div class="pie-legend" id="pieLegend"></div>
+      </div>
+      <div class="sec-title">Haftalık Performans</div>
+      <div class="heat-grid" id="heatGrid"><div class="no-data" style="grid-column:1/-1">Haftalık değer girilmemiş</div></div>
+    </div>
+
+    <!-- ADVICE -->
+    <div class="tab-pane" id="tab-advice">
+      <div id="adviceList"></div>
+    </div>
+  </div>
+
+  <!-- Bottom nav -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="nav-portfolio" onclick="goNav('portfolio',this)">
+      <span class="nav-ico">💼</span>Portföy
+    </button>
+    <button class="nav-btn" id="nav-analysis" onclick="goNav('analysis',this)">
+      <span class="nav-ico">📊</span>Analiz
+    </button>
+    <div class="nav-fab-wrap">
+      <button class="fab" onclick="openModal()">+</button>
+    </div>
+    <button class="nav-btn" id="nav-advice" onclick="goNav('advice',this)">
+      <span class="nav-ico">💡</span>Tavsiye
+    </button>
+    <button class="nav-btn" onclick="openSettings()">
+      <span class="nav-ico">⚙️</span>Ayarlar
+    </button>
+  </div>
+</div>
+
+<!-- ══ ADD MODAL ══ -->
+<div id="modalOverlay" onclick="overlayClick(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <h3>Varlık Ekle</h3>
+    <div class="form-group">
+      <label class="form-lbl">Varlık Türü</label>
+      <div class="type-grid" id="typeGrid">
+        <button class="type-btn sel" data-t="crypto" onclick="pickType(this)"><span>₿</span>Kripto</button>
+        <button class="type-btn" data-t="fund_tr" onclick="pickType(this)"><span>📈</span>Fon TL</button>
+        <button class="type-btn" data-t="fund_us" onclick="pickType(this)"><span>🇺🇸</span>Fon ABD</button>
+        <button class="type-btn" data-t="stock_tr" onclick="pickType(this)"><span>🏦</span>Hisse TL</button>
+        <button class="type-btn" data-t="stock_us" onclick="pickType(this)"><span>📉</span>Hisse ABD</button>
+        <button class="type-btn" data-t="gold" onclick="pickType(this)"><span>🪙</span>Altın 22K</button>
+        <button class="type-btn" data-t="cash_try" onclick="pickType(this)"><span>💵</span>Nakit TL</button>
+        <button class="type-btn" data-t="cash_usd" onclick="pickType(this)"><span>💰</span>Nakit USD</button>
+        <button class="type-btn" data-t="custom" onclick="pickType(this)"><span>✏️</span>Özel</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-lbl">Cüzdan / Kaynak</label>
+      <input class="form-input" id="fWallet" placeholder="Binance, Midas, Fiziki, Gamze…">
+    </div>
+    <div class="form-group">
+      <label class="form-lbl">Sembol / İsim</label>
+      <input class="form-input" id="fSymbol" placeholder="BTC, ETH, THYAO, MAC…">
+    </div>
+    <div class="form-group">
+      <label class="form-lbl">Güncel Değer (₺)</label>
+      <input class="form-input" id="fAmount" type="number" inputmode="decimal" placeholder="0">
+    </div>
+    <div class="form-group">
+      <label class="form-lbl">Alış Maliyeti ₺ (K/Z için)</label>
+      <input class="form-input" id="fCost" type="number" inputmode="decimal" placeholder="0">
+    </div>
+    <div class="form-group">
+      <label class="form-lbl">Geçen Haftaki Değer ₺</label>
+      <input class="form-input" id="fWeek" type="number" inputmode="decimal" placeholder="0">
+    </div>
+    <div class="form-group">
+      <label class="form-lbl">Geçen Ayki Değer ₺</label>
+      <input class="form-input" id="fMonth" type="number" inputmode="decimal" placeholder="0">
+    </div>
+    <button class="save-btn" onclick="saveAsset()">Kaydet</button>
+  </div>
+</div>
+
+<!-- ══ SETTINGS MODAL ══ -->
+<div id="settingsOverlay" onclick="settingsOverlayClick(event)" style="position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:100;display:none;align-items:flex-end">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <h3>Ayarlar</h3>
+    <div class="settings-item">
+      <span>PIN Değiştir</span>
+      <button class="safe" onclick="changePin()">Değiştir</button>
+    </div>
+    <div class="settings-item">
+      <span>Tüm Varlıkları Sil</span>
+      <button onclick="clearAll()">Sıfırla</button>
+    </div>
+    <div class="settings-item">
+      <span>Versiyon</span>
+      <span style="color:var(--muted);font-size:13px">VaultX 1.0</span>
+    </div>
+    <div style="margin-top:16px;padding:12px;background:rgba(123,97,255,0.08);border-radius:12px;font-size:12px;color:var(--muted);line-height:1.5">
+      📱 iPhone'da ana ekrana eklemek için Safari'de Paylaş → Ana Ekrana Ekle
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const STORAGE='vx2_assets';
+const PIN_KEY='vx2_pin';
+let assets=JSON.parse(localStorage.getItem(STORAGE)||'[]');
+let selType='crypto';
+let pinBuf='';
+
+const TYPE={
+  crypto:{lbl:'Kripto',ico:'₿',clr:'#F7931A'},
+  fund_tr:{lbl:'Fon TL',ico:'📈',clr:'#00E5A0'},
+  fund_us:{lbl:'Fon ABD',ico:'🇺🇸',clr:'#7B61FF'},
+  stock_tr:{lbl:'Hisse TL',ico:'🏦',clr:'#9B84FF'},
+  stock_us:{lbl:'Hisse ABD',ico:'📉',clr:'#6C82D4'},
+  gold:{lbl:'Altın 22K',ico:'🪙',clr:'#FFB830'},
+  cash_try:{lbl:'Nakit TL',ico:'💵',clr:'#AAB0C0'},
+  cash_usd:{lbl:'Nakit USD',ico:'💰',clr:'#85C1E9'},
+  custom:{lbl:'Özel',ico:'✏️',clr:'#FF6B6B'}
+};
+const PIE_COLORS=['#7B61FF','#00E5A0','#F7931A','#FFB830','#FF6B6B','#85C1E9','#9B84FF','#5DCAA5','#F0997B'];
+
+function getPin(){return localStorage.getItem(PIN_KEY)||'1234';}
+
+// ── LOGIN ──
+function pin(d){
+  if(pinBuf.length>=4)return;
+  pinBuf+=d;
+  updateDots();
+  if(pinBuf.length===4){
+    setTimeout(()=>{
+      if(pinBuf===getPin()){
+        document.getElementById('loginScreen').classList.remove('active');
+        document.getElementById('mainScreen').classList.add('active');
+        renderAll();
+      } else {
+        document.querySelectorAll('.pin-dot').forEach(d=>d.classList.add('error'));
+        setTimeout(()=>{pinBuf='';updateDots();document.querySelectorAll('.pin-dot').forEach(d=>d.classList.remove('error'));},600);
+        document.getElementById('pinDots').style.animation='shake 0.4s ease';
+        setTimeout(()=>document.getElementById('pinDots').style.animation='',450);
+      }
+    },150);
+  }
+}
+function pinDel(){if(pinBuf.length>0){pinBuf=pinBuf.slice(0,-1);updateDots();}}
+function updateDots(){for(let i=0;i<4;i++){const d=document.getElementById('pd'+i);d.className='pin-dot'+(i<pinBuf.length?' filled':'');}}
+
+// ── TABS / NAV ──
+function goTab(t,btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.toggle('active',p.id==='tab-'+t));
+  document.getElementById('appBody').scrollTop=0;
+}
+function goNav(t,btn){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  goTab(t,null);
+  // sync tab button
+  document.querySelectorAll('.tab').forEach((b,i)=>{b.classList.toggle('active',['portfolio','analysis','advice'][i]===t);});
+}
+
+// ── MODAL ──
+function openModal(){document.getElementById('modalOverlay').classList.add('open');}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');}
+function overlayClick(e){if(e.target===document.getElementById('modalOverlay'))closeModal();}
+function pickType(btn){document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');selType=btn.dataset.t;}
+
+function saveAsset(){
+  const amt=parseFloat(document.getElementById('fAmount').value)||0;
+  if(!amt){alert('Tutar giriniz');return;}
+  assets.push({
+    id:Date.now(),
+    type:selType,
+    wallet:document.getElementById('fWallet').value.trim(),
+    symbol:document.getElementById('fSymbol').value.trim(),
+    amount:amt,
+    cost:parseFloat(document.getElementById('fCost').value)||0,
+    weekVal:parseFloat(document.getElementById('fWeek').value)||0,
+    monthVal:parseFloat(document.getElementById('fMonth').value)||0,
+    addedAt:Date.now()
+  });
+  persist();
+  ['fWallet','fSymbol','fAmount','fCost','fWeek','fMonth'].forEach(id=>document.getElementById(id).value='');
+  closeModal();
+  renderAll();
+}
+function persist(){localStorage.setItem(STORAGE,JSON.stringify(assets));}
+
+// ── SETTINGS ──
+function openSettings(){document.getElementById('settingsOverlay').style.display='flex';}
+function settingsOverlayClick(e){if(e.target===document.getElementById('settingsOverlay'))document.getElementById('settingsOverlay').style.display='none';}
+function changePin(){
+  const np=prompt('Yeni 4 haneli PIN giriniz:');
+  if(np&&/^\d{4}$/.test(np)){localStorage.setItem(PIN_KEY,np);alert('PIN güncellendi!');}
+  else if(np){alert('4 haneli sayı giriniz.');}
+}
+function clearAll(){
+  if(confirm('Tüm varlıklar silinecek. Emin misiniz?')){assets=[];persist();renderAll();}
+}
+
+// ── FORMAT ──
+function fmtTL(n){return new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',minimumFractionDigits:0,maximumFractionDigits:0}).format(n);}
+function fmtPct(n){return (n>=0?'+':'')+n.toFixed(2)+'%';}
+
+// ── RENDER ──
+function renderAll(){
+  const total=assets.reduce((s,a)=>s+a.amount,0);
+  const wTotal=assets.reduce((s,a)=>s+(a.weekVal||0),0);
+  const mTotal=assets.reduce((s,a)=>s+(a.monthVal||0),0);
+  const cTotal=assets.reduce((s,a)=>s+(a.cost||0),0);
+
+  document.getElementById('hdrTotal').textContent=fmtTL(total);
+  document.getElementById('totalAmt').textContent=fmtTL(total);
+
+  function setPct(id,base,val){
+    const el=document.getElementById(id);
+    if(!base){el.textContent='—';el.className='chip-val';return;}
+    const p=(val-base)/base*100;
+    el.textContent=fmtPct(p);
+    el.className='chip-val '+(p>=0?'pos':'neg');
+  }
+  setPct('wPct',wTotal,total);
+  setPct('mPct',mTotal,total);
+  setPct('pnlPct',cTotal,total);
+
+  renderAlerts(total);
+  renderAssets(total);
+  renderPie(total);
+  renderHeat();
+  renderAdvice(total,wTotal,mTotal,cTotal);
+}
+
+function renderAlerts(){
+  const bar=document.getElementById('alertBar');
+  const msgs=[];
+  assets.forEach(a=>{
+    if(!a.weekVal||a.weekVal===0)return;
+    const dayChg=(a.amount-a.weekVal)/a.weekVal*100/7;
+    if(Math.abs(dayChg)>=5)msgs.push(`${a.symbol||a.wallet}: günlük ~${dayChg.toFixed(1)}%`);
+  });
+  if(msgs.length){bar.classList.remove('hidden');document.getElementById('alertText').textContent='⚡ '+msgs.join(' · ');}
+  else bar.classList.add('hidden');
+}
+
+function renderAssets(total){
+  const container=document.getElementById('assetList');
+  if(!assets.length){container.innerHTML='<div class="no-data">Henüz varlık eklenmedi.<br>Aşağıdaki <strong>+</strong> butonuna basın.</div>';return;}
+  const groups={};
+  assets.forEach(a=>{const k=a.type;if(!groups[k])groups[k]=[];groups[k].push(a);});
+  let html='';
+  Object.keys(groups).forEach(k=>{
+    const gSum=groups[k].reduce((s,a)=>s+a.amount,0);
+    html+=`<div class="sec-title">${TYPE[k].lbl} — ${fmtTL(gSum)}</div>`;
+    groups[k].forEach(a=>{
+      const pct=total>0?(a.amount/total*100):0;
+      const pnl=a.cost>0?((a.amount-a.cost)/a.cost*100):null;
+      html+=`<div class="asset-card">
+        <div class="asset-icon ic-${k}">${TYPE[k].ico}</div>
+        <div class="asset-info">
+          <div class="asset-name">${a.symbol||a.wallet||'—'}</div>
+          <div class="asset-sub">${[a.wallet,TYPE[k].lbl].filter(Boolean).join(' · ')}</div>
+        </div>
+        <div class="asset-right">
+          <div class="asset-val">${fmtTL(a.amount)}</div>
+          <div class="asset-pct">%${pct.toFixed(1)}${pnl!==null?' · <span style="color:'+(pnl>=0?'var(--green)':'var(--red)')+'">'+fmtPct(pnl)+'</span>':''}</div>
+        </div>
+      </div>`;
+    });
+  });
+  container.innerHTML=html;
+}
+
+function renderPie(total){
+  const svg=document.getElementById('pieSvg');
+  const leg=document.getElementById('pieLegend');
+  if(!assets.length||!total){svg.innerHTML='';leg.innerHTML='';return;}
+  const cats={};
+  assets.forEach(a=>{const k=TYPE[a.type].lbl;cats[k]=(cats[k]||0)+a.amount;});
+  const entries=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+  const cx=65,cy=65,r=56,inner=34;
+  let paths='',ang=-Math.PI/2;
+  entries.forEach(([k,v],i)=>{
+    const s=v/total*Math.PI*2;
+    const a2=ang+s;
+    const lg=s>Math.PI?1:0;
+    const x1=cx+r*Math.cos(ang),y1=cy+r*Math.sin(ang);
+    const x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+    const ix1=cx+inner*Math.cos(ang),iy1=cy+inner*Math.sin(ang);
+    const ix2=cx+inner*Math.cos(a2),iy2=cy+inner*Math.sin(a2);
+    paths+=`<path d="M${ix1.toFixed(1)},${iy1.toFixed(1)} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${lg},1 ${x2.toFixed(1)},${y2.toFixed(1)} L${ix2.toFixed(1)},${iy2.toFixed(1)} A${inner},${inner} 0 ${lg},0 ${ix1.toFixed(1)},${iy1.toFixed(1)}Z" fill="${PIE_COLORS[i%PIE_COLORS.length]}"/>`;
+    ang=a2;
+  });
+  svg.innerHTML=paths+`<circle cx="${cx}" cy="${cy}" r="${inner}" fill="#13131A"/><text x="${cx}" y="${cy-5}" text-anchor="middle" fill="#F0F0F8" font-size="9" font-family="-apple-system,sans-serif">Toplam</text><text x="${cx}" y="${cy+9}" text-anchor="middle" fill="#F0F0F8" font-size="9" font-weight="600" font-family="-apple-system,sans-serif">${entries.length} tür</text>`;
+  leg.innerHTML=entries.map(([k,v],i)=>`<div class="leg-item"><div class="leg-dot" style="background:${PIE_COLORS[i%PIE_COLORS.length]}"></div><span class="leg-name">${k}</span><span class="leg-pct">${(v/total*100).toFixed(1)}%</span></div>`).join('');
+}
+
+function renderHeat(){
+  const grid=document.getElementById('heatGrid');
+  const filtered=assets.filter(a=>a.weekVal>0);
+  if(!filtered.length){grid.innerHTML='<div class="no-data" style="grid-column:1/-1;font-size:12px">Haftalık değer girilmemiş</div>';return;}
+  grid.innerHTML=filtered.map(a=>{
+    const chg=(a.amount-a.weekVal)/a.weekVal*100;
+    const pos=chg>=0;
+    return `<div class="heat-cell ${pos?'heat-pos':'heat-neg'}">
+      <div class="heat-name">${a.symbol||a.wallet||'—'}</div>
+      <div class="heat-val" style="color:${pos?'var(--green)':'var(--red)'}">${fmtPct(chg)}</div>
+      <div class="heat-amt">${fmtTL(a.amount)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderAdvice(total,wTotal,mTotal,cTotal){
+  const advs=[];
+  const cats={};
+  assets.forEach(a=>{cats[a.type]=(cats[a.type]||0)+a.amount;});
+  const cryptoPct=total>0?((cats.crypto||0)/total*100):0;
+  const cashPct=total>0?(((cats.cash_try||0)+(cats.cash_usd||0))/total*100):0;
+  const goldPct=total>0?((cats.gold||0)/total*100):0;
+  const wPct=wTotal>0?((total-wTotal)/wTotal*100):0;
+  const mPct=mTotal>0?((total-mTotal)/mTotal*100):0;
+
+  if(cryptoPct>45)advs.push({t:'⚠️ Yüksek Kripto Riski',p:`Portföyünüzün %${cryptoPct.toFixed(0)}'i kriptoda. Yüksek volatilite riskine karşı çeşitlendirme değerlendirin.`});
+  if(cashPct>35)advs.push({t:'💡 Nakit Değerlendirme',p:`%${cashPct.toFixed(0)} nakit tutuyorsunuz. TL enflasyonuna karşı kısa vadeli tahvil veya dövizli araçlar düşünülebilir.`});
+  if(goldPct>0&&goldPct<8)advs.push({t:'🪙 Altın Ağırlığı Düşük',p:`Altın portföyünüzün %${goldPct.toFixed(1)}'i. Enflasyon hedge'i için %10-15 bandı önerilen aralıktır.`});
+  if(goldPct>25)advs.push({t:'🪙 Yüksek Altın Yoğunluğu',p:`Altın %${goldPct.toFixed(0)} ile portföyünüzün büyük bölümünü oluşturuyor. Getiri potansiyeli için büyüme varlıklarına yer açın.`});
+  if(wPct<-5)advs.push({t:'📉 Haftalık Düşüş',p:`Bu hafta %${Math.abs(wPct).toFixed(1)} kayıp. Panik satışından kaçının; volatilite geçici olabilir.`});
+  if(wPct>15)advs.push({t:'🚀 Güçlü Haftalık Performans',p:`%${wPct.toFixed(1)} haftalık artış mükemmel. Kazancın bir kısmını daha defansif varlıklara kaydırmayı düşünün.`});
+  if(mPct<-10)advs.push({t:'📊 Aylık Yüksek Kayıp',p:`Aylık %${Math.abs(mPct).toFixed(1)} düşüş ciddi. Strateji gözden geçirilmeli.`});
+  if(!advs.length)advs.push({t:'✅ Portföy Dengeli',p:'Şu an belirgin bir risk sinyali yok. Düzenli güncelleme ve rebalancing yapmayı ihmal etmeyin.'});
+
+  document.getElementById('adviceList').innerHTML=advs.map(a=>`<div class="adv-card"><h4>${a.t}</h4><p>${a.p}</p></div>`).join('');
+}
+</script>
+</body>
+</html>
